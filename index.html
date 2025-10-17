@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SmartEdu+ </title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--primary:#2E8B57;--info:#17A2B8;--danger:#DC3545;--light:#f5f5f5}
+*{box-sizing:border-box;margin:0;padding:0;font-family: "Segoe UI", Tahoma, Arial}
+body{background:linear-gradient(135deg,#16323a,#2E8B57);color:#111;padding:18px;min-height:100vh}
+.container{max-width:1100px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,0.12);margin-bottom:14px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo i{font-size:30px;color:var(--primary)}
+h1{color:var(--primary)}
+.small{font-size:0.9rem;color:#555}
+.login-box{max-width:520px;margin:36px auto}
+.user-type-options{display:flex;gap:8px;margin-bottom:10px}
+.user-type-btn{flex:1;padding:10px;border-radius:8px;border:2px solid #e6e6e6;text-align:center;cursor:pointer}
+.user-type-btn.active{border-color:var(--primary);background:rgba(46,139,87,0.06)}
+input,select,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin-top:8px}
+.btn{display:inline-block;padding:10px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:var(--info);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.nav-tabs{display:flex;gap:8px;border-bottom:2px solid #eee;padding-bottom:8px;margin-top:12px}
+.nav-tab{padding:8px 12px;cursor:pointer;border-bottom:3px solid transparent}
+.nav-tab.active{border-bottom-color:var(--primary);color:var(--primary);font-weight:700}
+.tab-content{display:none;margin-top:12px}
+.tab-content.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.stat-card{background:var(--light);padding:8px;border-radius:8px;text-align:center}
+.challenge-item{background:var(--light);padding:12px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.challenge-left{flex:1}
+.challenge-right{min-width:220px}
+.success{background:#d4edda;padding:10px;border-radius:8px;color:#155724}
+.error{background:#f8d7da;padding:10px;border-radius:8px;color:#721c24}
+.users-list{max-height:300px;overflow:auto;border-radius:8px;background:#fafafa;padding:8px}
+.row{display:flex;gap:8px;align-items:center}
+.segmented{display:flex;gap:6px}
+.segment{padding:6px 8px;background:#fff;border:1px solid #eee;border-radius:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:720px){ .row{flex-direction:column;align-items:stretch} .challenge-right{min-width:unset} .nav-tabs{overflow:auto} }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="card header">
+        <div class="logo">
+            <i class="fas fa-graduation-cap"></i>
+            <div>
+                <h1>SmartEdu+</h1>
+                <div class="small">نظام إدارة التحديات لطلبة مدرسة WE</div>
+            </div>
+        </div>
+        <div id="topControls" style="text-align:left"></div>
+    </div>
+
+    <!-- شاشة الدخول -->
+    <div id="loginContainer" class="login-box card">
+        <h2>تسجيل الدخول</h2>
+        <div class="small" style="margin-bottom:8px">اختر نوع الحساب ثم ادخل الاسم والكود وكلمة المرور</div>
+        <div class="user-type-options">
+            <div class="user-type-btn active" data-type="student"><i class="fas fa-user-graduate"></i><div>طالب</div></div>
+            <div class="user-type-btn" data-type="teacher"><i class="fas fa-chalkboard-teacher"></i><div>مدرس</div></div>
+            <div class="user-type-btn" data-type="admin"><i class="fas fa-user-shield"></i><div>إدارة</div></div>
+        </div>
+        <label>الاسم الكامل</label>
+        <input id="userName" placeholder="أدخل اسمك">
+        <label>الكود</label>
+        <input id="userCode" placeholder="مثال: WE2025-1043">
+        <label>كلمة المرور</label>
+        <input id="userPassword" type="password" placeholder="كلمة المرور">
+        
+        <div style="margin-top:12px">
+            <button id="loginBtn" class="btn btn-primary" style="width:100%"><i class="fas fa-sign-in-alt"></i> دخول</button>
+        </div>
+        <div id="loginError" class="error" style="display:none;margin-top:10px"></div>
+    </div>
+
+    <!-- لوحة التحكم -->
+    <div id="dashboard" style="display:none">
+        <div class="card">
+            <div class="row" style="justify-content:space-between">
+                <div>
+                    <h2 id="welcomeUser">مرحباً،</h2>
+                    <div class="small" id="userRoleInfo"></div>
+                </div>
+                <div class="actions">
+                    <button id="logoutBtn" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+                </div>
+            </div>
+
+            <div class="nav-tabs" style="margin-top:12px">
+                <div class="nav-tab active" data-tab="challenges">التحدي اليومي <span id="challengeLabel" style="margin-right:8px;font-weight:700"></span></div>
+                <div class="nav-tab" data-tab="results">لوحة النتائج</div>
+                <div class="nav-tab" data-tab="admin">لوحة الإدارة</div>
+            </div>
+
+            <!-- تبويب التحدي اليومي -->
+            <div id="challengesTab" class="tab-content active">
+                <div class="stats-grid">
+                    <div class="stat-card"><div>النقاط الإجمالية</div><div id="totalPoints" style="font-weight:700;font-size:1.2rem">0</div></div>
+                    <div class="stat-card"><div>التحديات المكتملة</div><div id="completedCount" style="font-weight:700">0/0</div></div>
+                    <div class="stat-card"><div>النسبة</div><div id="percentComplete" style="font-weight:700">0%</div></div>
+                </div>
+
+                <h3>تحدي اليوم</h3>
+                <div id="todayChallengeBox"></div>
+
+                <div style="margin-top:10px">
+                    <button id="submitChallengeBtn" class="btn btn-primary" style="display:none">حفظ وإرسال النتيجة</button>
+                    <div id="afterSubmitMsg" style="margin-top:10px"></div>
+                </div>
+            </div>
+
+            <!-- تبويب النتائج (مفتوح للمدرس والإدارة لعرض نتائج الطلبة) -->
+            <div id="resultsTab" class="tab-content">
+                <h3>لوحة النتائج</h3>
+                <div class="small">هنا المدرس والإدارة يشاهدون أسماء الطلبة الذين أكملوا التحدي ودرجاتهم وكودهم.</div>
+                <div id="resultsList" style="margin-top:10px"></div>
+            </div>
+
+            <!-- تبويب الإدارة -->
+            <div id="adminTabContent" class="tab-content">
+                <h3>إعدادات الإدارة</h3>
+                <div class="row" style="gap:12px;margin-top:8px">
+                    <div style="flex:1;min-width:260px">
+                        <label>رقم التواصل (مقسّم)</label>
+                        <div class="segmented" style="margin-top:8px">
+                            <input id="seg0" class="segment" style="width:40px" placeholder="0">
+                            <input id="seg1" class="segment" style="width:60px" placeholder="11">
+                            <input id="seg2" class="segment" style="width:60px" placeholder="57">
+                            <input id="seg3" class="segment" style="width:60px" placeholder="24">
+                            <input id="seg4" class="segment" style="width:60px" placeholder="14">
+                            <input id="seg5" class="segment" style="width:60px" placeholder="23">
+                        </div>
+                        <div style="margin-top:8px;display:flex;gap:8px">
+                            <button id="savePhoneBtn" class="btn btn-primary">حفظ الرقم</button>
+                            <button id="whatsappSendBtn" class="btn btn-secondary">فتح واتساب بالرسالة</button>
+                        </div>
+                        <div id="phoneInfo" class="small" style="margin-top:8px"></div>
+                    </div>
+
+                    <div style="flex:1;min-width:260px">
+                        <label>إدارة المواد</label>
+                        <div style="display:flex;gap:8px;margin-top:8px">
+                            <input id="newSubject" placeholder="أضف مادة">
+                            <button id="addSubjectBtn" class="btn btn-primary">إضافة</button>
+                        </div>
+                        <div id="subjectsList" style="margin-top:8px"></div>
+                    </div>
+
+                    <div style="flex:1;min-width:260px">
+                        <label>قائمة الطلاب والزوار</label>
+                        <div id="usersPanel" class="users-list" style="margin-top:8px"></div>
+                        <div style="margin-top:8px">
+                            <button id="exportCsvBtn" class="btn btn-secondary">تصدير CSV</button>
+                            <button id="clearAllBtn" class="btn btn-danger">مسح كل البيانات</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="small" style="margin-top:10px">تغيير الرقم مُقيَّد مرة واحدة في الأسبوع. سيظهر تاريخ آخر تغيير عند الحفظ.</div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+/* ---------- إعداد البيانات والـ localStorage ---------- */
+const STORAGE_KEY = 'smartedu_v3_fixed';
+let data = {
+    passwords: { student: '1234', teacher: 'admin123', admin: 'admin123' },
+    subjects: ['الرياضيات','العلوم','اللغة العربية','اللغة الإنجليزية'],
+    challenges: [
+        { id:1, question:'ما هو ناتج 15 + 27؟', subject:'الرياضيات', options:['40','42','38','45'], correct:1, points:10 },
+        { id:2, question:'ما هي وحدة قياس القوة؟', subject:'العلوم', options:['نيوتن','جول','واط','فولت'], correct:0, points:10 },
+        { id:3, question:'ما مرادف كلمة "سريع"؟', subject:'اللغة العربية', options:['بطيء','سريع','هادى','واضح'], correct:1, points:5 }
+    ],
+    adminPhoneSegments: ['0','11','57','24','14','23'],
+    adminPhoneLastChanged: null,
+    users: {}
+};
+function load(){ try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) Object.assign(data, JSON.parse(raw)); }catch(e){ console.error('load error', e); } }
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+load();
+
+/* ---------- مساعدات: تجميع رقم الواتساب وصيغته الدولية ---------- */
+function getAdminPhoneLocal(){ return data.adminPhoneSegments.join(''); }
+function getAdminPhoneInternational(){ const local = getAdminPhoneLocal(); if(!local) return ''; if(local.startsWith('0')) return '20' + local.slice(1); return local; }
+function getWhatsAppLink(prefilledText = ''){ const international = getAdminPhoneInternational(); if(!international) return '#'; const text = encodeURIComponent(prefilledText); return `https://wa.me/${international}?text=${text}`; }
+
+/* ---------- DOM elements ---------- */
+const loginContainer = document.getElementById('loginContainer');
+const dashboard = document.getElementById('dashboard');
+const userNameInput = document.getElementById('userName');
+const userCodeInput = document.getElementById('userCode');
+const userPasswordInput = document.getElementById('userPassword');
+const loginError = document.getElementById('loginError');
+const loginBtn = document.getElementById('loginBtn');
+const userTypeBtns = document.querySelectorAll('.user-type-btn');
+let currentType = 'student';
+let currentUser = null;
+
+/* تهيئة اختيار نوع المستخدم */
+userTypeBtns.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+        userTypeBtns.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        currentType = btn.dataset.type;
+    });
+});
+
+/* تسجيل الدخول */
+loginBtn.addEventListener('click', ()=>{
+    const name = userNameInput.value.trim();
+    const code = userCodeInput.value.trim();
+    const pass = userPasswordInput.value.trim();
+    loginError.style.display='none';
+    if(!name || !code || !pass){ showLoginError('يرجى ملء جميع الحقول'); return; }
+    if(!data.passwords[currentType] || pass !== data.passwords[currentType]){ showLoginError('كلمة المرور غير صحيحة'); return; }
+    const now = new Date().toISOString();
+    if(!data.users[code]) data.users[code] = { name, code, type: currentType, lastLogin: now, attempts: [], totalPoints:0 };
+    else { data.users[code].name = name; data.users[code].type = currentType; data.users[code].lastLogin = now; }
+    save();
+    currentUser = { name, code, type: currentType };
+    showDashboard();
+});
+function showLoginError(msg){ loginError.textContent = msg; loginError.style.display='block'; }
+
+/* عرض لوحة التحكم */
+const welcomeUser = document.getElementById('welcomeUser');
+const userRoleInfo = document.getElementById('userRoleInfo');
+function showDashboard(){
+    loginContainer.style.display='none';
+    dashboard.style.display='block';
+    welcomeUser.textContent = `مرحباً، ${currentUser.name}`;
+    userRoleInfo.textContent = `${currentUser.type} • ${currentUser.code}`;
+    // إظهار تبويب الإدارة للمشرف/المعلم فقط
+    const adminTabEl = document.querySelector('.nav-tab[data-tab="admin"]');
+    if(currentUser.type === 'admin' || currentUser.type === 'teacher') adminTabEl.style.display = 'inline-flex';
+    else adminTabEl.style.display = 'none';
+    renderTodayChallenge();
+    updateStats();
+    renderResultsList();
+    renderAdminPanel();
+}
+
+/* زر تسجيل الخروج */
+document.getElementById('logoutBtn').addEventListener('click', ()=> location.reload());
+
+/* تبويبات (مع خريطة للأسماء المحتوى) */
+document.querySelectorAll('.nav-tab').forEach(tab=>{
+    tab.addEventListener('click', function(){
+        document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+        this.classList.add('active');
+        const target = this.dataset.tab;
+        document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+        const mapping = { challenges: 'challengesTab', results: 'resultsTab', admin: 'adminTabContent' };
+        const id = mapping[target] || (target + 'Tab');
+        const el = document.getElementById(id);
+        if(el) el.classList.add('active');
+    });
+});
+
+/* تحدي يومي */
+function getChallengeForDate(date = new Date()){
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const base = Math.floor(day.getTime() / (1000*60*60*24));
+    const idx = base % data.challenges.length;
+    return data.challenges[idx];
+}
+const todayChallengeBox = document.getElementById('todayChallengeBox');
+const submitChallengeBtn = document.getElementById('submitChallengeBtn');
+const afterSubmitMsg = document.getElementById('afterSubmitMsg');
+
+function renderTodayChallenge(){
+    todayChallengeBox.innerHTML = '';
+    afterSubmitMsg.innerHTML = '';
+    const ch = getChallengeForDate();
+    document.getElementById('challengeLabel').textContent = `(${ch.subject})`;
+    if(currentUser && currentUser.type === 'student'){
+        const userData = data.users[currentUser.code] || {attempts:[]};
+        const todayStr = (new Date()).toISOString().split('T')[0];
+        const prev = userData.attempts.find(a=> a.challengeId === ch.id && a.date && a.date.split('T')[0] === todayStr);
+        let html = `<div class="card" style="background:#fff;padding:12px;border-radius:8px">
+            <div><strong>${ch.question}</strong></div>
+            <div class="small" style="margin-top:6px">المادة: ${ch.subject} • نقاط: ${ch.points}</div>
+            <div style="margin-top:10px">`;
+        ch.options.forEach((opt,i)=>{
+            const checked = prev && prev.selected === i ? 'checked' : '';
+            html += `<div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                <input type="radio" name="todayOpt" value="${i}" ${checked}>
+                <div>${opt}</div>
+            </div>`;
+        });
+        html += `</div></div>`;
+        todayChallengeBox.innerHTML = html;
+        submitChallengeBtn.style.display = 'inline-block';
+        if(prev && prev.completed){
+            afterSubmitMsg.innerHTML = `<div class="success">لقد أتممت التحدي اليومي. الدرجة: ${prev.score}</div>`;
+        } else {
+            afterSubmitMsg.innerHTML = `<div class="small">لم تُقدّم إجابتك بعد لهذا اليوم.</div>`;
+        }
+    } else {
+        todayChallengeBox.innerHTML = `<div class="small">التحدي يظهر للطلاب فقط. يمكنك مراجعة النتائج في تبويب "لوحة النتائج".</div>`;
+        submitChallengeBtn.style.display = 'none';
+    }
+}
+
+/* حفظ إجابة الطالب */
+submitChallengeBtn.addEventListener('click', ()=>{
+    const ch = getChallengeForDate();
+    const radios = document.getElementsByName('todayOpt');
+    let selected = null;
+    for(const r of radios){ if(r.checked){ selected = parseInt(r.value); break; } }
+    if(selected === null){ alert('اختر إجابة قبل الحفظ'); return; }
+    const user = data.users[currentUser.code];
+    if(!user) { alert('مشكلة في بيانات المستخدم'); return; }
+    const todayStr = (new Date()).toISOString().split('T')[0];
+    const prevIndex = user.attempts.findIndex(a=> a.challengeId === ch.id && a.date && a.date.split('T')[0] === todayStr);
+    const correct = (selected === ch.correct);
+    const score = correct ? ch.points : Math.max(0, Math.floor(ch.points * 0.3));
+    const attempt = { date: new Date().toISOString(), challengeId: ch.id, selected, score, completed: true };
+    if(prevIndex >= 0) user.attempts[prevIndex] = attempt; else user.attempts.push(attempt);
+    user.totalPoints = user.attempts.reduce((s,a)=>s+a.score,0);
+    data.users[currentUser.code] = user;
+    save();
+    afterSubmitMsg.innerHTML = `<div class="success">تم حفظ إجابتك. الدرجة: ${score}</div>`;
+    renderTodayChallenge();
+    updateStats();
+    renderResultsList();
+});
+
+/* احصائيات المستخدم */
+function updateStats(){
+    if(!currentUser){ document.getElementById('totalPoints').textContent='0'; document.getElementById('completedCount').textContent='0/0'; document.getElementById('percentComplete').textContent='0%'; return; }
+    const u = data.users[currentUser.code] || {attempts:[], totalPoints:0};
+    const totalPoints = u.totalPoints || 0;
+    const completed = u.attempts.filter(a=> a.completed && a.date && a.date.split('T')[0] === (new Date()).toISOString().split('T')[0]).length;
+    const totalChallenges = 1;
+    const percent = totalChallenges ? Math.round((completed/totalChallenges)*100) : 0;
+    document.getElementById('totalPoints').textContent = totalPoints;
+    document.getElementById('completedCount').textContent = `${completed}/${totalChallenges}`;
+    document.getElementById('percentComplete').textContent = `${percent}%`;
+}
+
+/* لوحة النتائج */
+function renderResultsList(){
+    const container = document.getElementById('resultsList');
+    container.innerHTML = '';
+    const all = Object.values(data.users).sort((a,b)=> (b.lastLogin||'').localeCompare(a.lastLogin||''));
+    if(all.length === 0) { container.innerHTML = '<div class="small">لا توجد بيانات حتى الآن.</div>'; return; }
+    const today = (new Date()).toISOString().split('T')[0];
+    const rows = [];
+    all.forEach(u=>{
+        const att = u.attempts.find(a=> a.date && a.date.split('T')[0] === today && a.completed);
+        if(att) rows.push({ name: u.name, code: u.code, score: att.score, date: att.date });
+    });
+    if(rows.length === 0){ container.innerHTML = '<div class="small">لم يكمل أي طالب التحدي اليوم بعد.</div>'; return; }
+    let html = '<div style="display:flex;flex-direction:column;gap:8px">';
+    rows.forEach(r=>{
+        html += `<div style="padding:8px;background:#fafafa;border-radius:8px;display:flex;justify-content:space-between">
+            <div><strong>${r.name}</strong> <div class="small">الكود: ${r.code}</div></div>
+            <div style="text-align:left"><div>الدرجة: <strong>${r.score}</strong></div><div class="small">${new Date(r.date).toLocaleString()}</div></div>
+        </div>`;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+/* لوحة الإدارة */
+function renderAdminPanel(){
+    ['seg0','seg1','seg2','seg3','seg4','seg5'].forEach((id, idx)=> document.getElementById(id).value = data.adminPhoneSegments[idx] || '');
+    renderSubjects();
+    renderUsersPanel();
+    renderPhoneInfo();
+}
+function renderSubjects(){
+    const list = document.getElementById('subjectsList'); list.innerHTML = '';
+    data.subjects.forEach((s, idx)=>{
+        const div = document.createElement('div'); div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.padding='6px'; div.style.borderBottom='1px solid #eee';
+        div.innerHTML = `<div>${s}</div><div style="display:flex;gap:6px"><button class="btn btn-secondary" onclick="editSubject(${idx})">تعديل</button><button class="btn btn-danger" onclick="deleteSubject(${idx})">حذف</button></div>`;
+        list.appendChild(div);
+    });
+}
+window.editSubject = function(idx){ const val = prompt('عدل اسم المادة', data.subjects[idx]); if(!val) return; data.subjects[idx]=val.trim(); save(); renderSubjects(); };
+window.deleteSubject = function(idx){ if(!confirm('حذف المادة؟')) return; data.subjects.splice(idx,1); save(); renderSubjects(); };
+document.getElementById('addSubjectBtn').addEventListener('click', ()=>{ const v = document.getElementById('newSubject').value.trim(); if(!v) return alert('أدخل اسم مادة'); data.subjects.push(v); document.getElementById('newSubject').value=''; save(); renderSubjects(); });
+
+/* حفظ الرقم (قيد تغيير مرة في الأسبوع) */
+document.getElementById('savePhoneBtn').addEventListener('click', ()=>{
+    const segIds = ['seg0','seg1','seg2','seg3','seg4','seg5'];
+    const newSegs = segIds.map(id=> document.getElementById(id).value.trim());
+    if(newSegs.some(s=>s==='')) return alert('الرجاء ملء جميع أجزاء الرقم');
+    if(data.adminPhoneLastChanged){
+        const last = new Date(data.adminPhoneLastChanged);
+        const now = new Date();
+        const diffDays = (now - last)/(1000*60*60*24);
+        if(diffDays < 7){
+            if(!confirm('تم تغيير الرقم خلال أقل من أسبوع. هل تريد إجبار التغيير؟')) return;
+        }
+    }
+    data.adminPhoneSegments = newSegs;
+    data.adminPhoneLastChanged = new Date().toISOString();
+    save(); renderPhoneInfo(); alert('تم حفظ الرقم');
+});
+function renderPhoneInfo(){
+    const local = getAdminPhoneLocal();
+    const intl = getAdminPhoneInternational();
+    const info = document.getElementById('phoneInfo');
+    info.textContent = `الرقم المحلي: ${local} — صيغة واتساب (للفتح): ${intl}`;
+    if(data.adminPhoneLastChanged) info.textContent += ` — آخر تغيير: ${new Date(data.adminPhoneLastChanged).toLocaleString()}`;
+}
+
+/* زر فتح واتساب */
+document.getElementById('whatsappSendBtn').addEventListener('click', ()=>{
+    const today = (new Date()).toISOString().split('T')[0];
+    const rows = [];
+    Object.values(data.users).forEach(u=>{
+        const att = u.attempts.find(a=> a.date && a.date.split('T')[0] === today && a.completed);
+        if(att) rows.push(`${u.name} (${u.code}) - الدرجة: ${att.score}`);
+    });
+    let message = `نتائج التحدي اليومي (${new Date().toLocaleDateString()}):\n`;
+    if(rows.length === 0) message += 'لا توجد محاولات مكتملة اليوم.';
+    else message += rows.join('\n');
+    const link = getWhatsAppLink(message);
+    window.open(link, '_blank');
+});
+
+/* تصدير CSV */
+document.getElementById('exportCsvBtn').addEventListener('click', ()=>{
+    const all = Object.values(data.users);
+    if(all.length===0) return alert('لا توجد بيانات للتصدير');
+    const rows = [['name','code','type','lastLogin','totalPoints','attempts']];
+    all.forEach(u=>{
+        const attemptsStr = u.attempts.map(a=>`${a.challengeId}|${a.date}|${a.score}`).join(';');
+        rows.push([u.name, u.code, u.type, u.lastLogin||'', u.totalPoints||0, attemptsStr]);
+    });
+    const csv = rows.map(r=> r.map(cell=> `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `smartedu_users_${new Date().toISOString().split('T')[0]}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+/* مسح كل البيانات */
+document.getElementById('clearAllBtn').addEventListener('click', ()=>{
+    if(!confirm('سيتم مسح كل البيانات المحلية (الطلاب، المحاولات، الإعدادات). هل أنت متأكد؟')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+});
+
+/* render users panel */
+function renderUsersPanel(){
+    const panel = document.getElementById('usersPanel');
+    panel.innerHTML = '';
+    const keys = Object.keys(data.users).sort((a,b)=> (data.users[b].lastLogin||'').localeCompare(data.users[a].lastLogin||''));
+    if(keys.length === 0){ panel.innerHTML = '<div class="small">لا توجد بيانات زوار حتى الآن.</div>'; return; }
+    keys.forEach(k=>{
+        const u = data.users[k];
+        const div = document.createElement('div');
+        div.style.padding='8px'; div.style.borderBottom='1px solid #eee'; div.style.display='flex'; div.style.justifyContent='space-between';
+        div.innerHTML = `<div><strong>${u.name}</strong><div class="small">كود: ${u.code} • نوع: ${u.type}</div></div><div class="small">نقاط: ${u.totalPoints||0}<br><div class="small">${u.lastLogin? new Date(u.lastLogin).toLocaleString(): '-'}</div></div>`;
+        panel.appendChild(div);
+    });
+}
+
+/* تهيئة أولية */
+renderAdminPanel();
+setInterval(()=>{ if(currentUser && currentUser.type === 'student'){ renderTodayChallenge(); updateStats(); } }, 30*1000);
+</script>
+<!-- إعداد الشخصين -->
+<footer style="text-align: center; margin-left: 10px; font-size: 0.3rem; color: #f4eeee; font-size: large;">
+    <p>إعداد المهندس : زياد احمد علي رشاد01157241423  </p> 
+   
+    <p>إعداد المهندس: محمد عبد الله محمد01126060940</p>
+    
+</footer>
+
+</body>
+</html>
